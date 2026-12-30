@@ -98,7 +98,7 @@ class AddPlaceActivity : AppCompatActivity() {
                     val at = result.point
                     if (at == null) return@launch say(NOT_FOUND)
                     found(at)
-                    say(if (result.guessed) "Google Maps only gave an address, so this is where Android says it is. Check it on a map before you rely on it. ${describe(at)}" else describe(at))
+                    say(if (result.guessed) "${describe(at)} Google Maps shared only the address, so your phone looked up where it is. Check it on a map before you rely on it." else describe(at))
                     if (result.guessed) view.check.visibility = View.VISIBLE
                 } catch (e: IOException) {
                     Report.add("shared place failed: ${e.javaClass.simpleName}")

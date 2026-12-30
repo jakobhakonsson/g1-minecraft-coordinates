@@ -2,16 +2,21 @@ package app.g1coordinates.core
 
 import java.net.URI
 import java.net.URLDecoder
+import java.net.URLEncoder
 
 /** Finds a place in text that another app shared, or that someone pasted. */
 object MapLinks {
-    /** What the text says. [address] can be looked up when there is no [point]. */
-    data class Found(val name: String? = null, val point: Point? = null, val link: String? = null, val address: String? = null)
+    /** What the text says. [address] can be looked up when there is no [point], and is [near] a point. */
+    data class Found(
+        val name: String? = null, val point: Point? = null, val link: String? = null, val address: String? = null, val near: Point? = null,
+    )
 
     private const val NUMBER = """[-+]?\d{1,3}(?:\.\d+)?"""
     private val url = Regex("""https?://\S+""")
     private val pair = Regex("""^\s*\(?\s*($NUMBER)\s*°?\s*([NSns])?\s*[,;\s]\s*($NUMBER)\s*°?\s*([EWew])?\s*\)?\s*$""")
     private val pin = Regex("""!3d($NUMBER)!4d($NUMBER)""")
+    /** Stops on a route have east before north. */
+    private val stop = Regex("""!1d($NUMBER)!2d($NUMBER)""")
     private val view = Regex("""/@($NUMBER),($NUMBER)""")
     private val plain = Regex("""^(?:loc:)?($NUMBER),\s*($NUMBER)(?:\((.*)\))?$""")
     private val dms = Regex(
@@ -32,6 +37,7 @@ object MapLinks {
             point = inText ?: fromLink.point,
             link = link,
             address = fromLink.address ?: named.joinToString(", ").ifEmpty { null },
+            near = fromLink.near,
         )
     }
 
@@ -49,7 +55,7 @@ object MapLinks {
 
     /** Reads a full Google Maps address, without going online. */
     fun readLink(link: String): Found {
-        val uri = runCatching { URI(link) }.getOrNull()
+        val uri = uri(link)
         val path = decode(uri?.rawPath ?: link)
         val query = query(uri)
         val place = Regex("""/maps/place/([^/]+)""").find(path)?.groupValues?.get(1)?.trim()
@@ -57,22 +63,30 @@ object MapLinks {
         val inQuery = wanted?.let { plain.find(it.trim()) }
         // The pin comes first: "/@" is only the middle of the map, which can be somewhere else.
         val point = pin.findAll(link.let(::decode)).lastOrNull()?.let(::point)
+            ?: (if ("/maps/dir/" in path) stop.findAll(path).lastOrNull() else null)
+                ?.let { Point(it.groupValues[2].toDouble(), it.groupValues[1].toDouble()) }?.takeIf { it.valid }
             ?: inQuery?.let(::point)
             ?: place?.let(::coordinates)
+        val route = Regex("""/maps/dir/(.+?)/(?:@|data=|am=)""").find(path)?.groupValues?.get(1)?.substringAfterLast('/')
         val address = place ?: wanted?.takeIf { inQuery == null }
+        val id = Regex("""!1s(0x[0-9a-fA-F]+:0x[0-9a-fA-F]+)""").findAll(path).lastOrNull()?.groupValues?.get(1) ?: query["ftid"]
+        val near = id?.let(PlaceClues::near)
         val isPlace = place != null || wanted != null
         return Found(
-            name = address?.takeIf { coordinates(it) == null }?.substringBefore(",")?.take(MAX_NAME),
+            name = (address ?: route)?.takeIf { coordinates(it) == null }?.let(PlaceClues::withoutPlusCode)?.substringBefore(",")?.take(MAX_NAME)?.ifEmpty { null },
             // A link to a bare piece of map has nothing better than its middle.
-            point = point ?: if (isPlace) null else view.find(path)?.let(::point),
+            point = point
+                ?: if (near != null && address != null) PlaceClues.plusCode(address, near) else null
+                ?: if (isPlace) null else view.find(path)?.let(::point),
             link = link,
             address = address,
+            near = near,
         )
     }
 
     /** Only links of map services are opened. */
     fun isMapLink(link: String): Boolean {
-        val uri = runCatching { URI(link) }.getOrNull() ?: return false
+        val uri = uri(link) ?: return false
         val host = uri.host?.lowercase() ?: return false
         return uri.scheme == "https" &&
             (host == "maps.app.goo.gl" || host == "goo.gl" || Regex("""(?:www\.|maps\.|consent\.)?google\.(?:com|[a-z]{2}|com?\.[a-z]{2})""").matches(host))
@@ -80,7 +94,7 @@ object MapLinks {
 
     /** Google first asks visitors in Europe about cookies. The page they were on their way to is in the address. */
     fun beyondConsent(link: String): String {
-        val uri = runCatching { URI(link) }.getOrNull() ?: return link
+        val uri = uri(link) ?: return link
         if (uri.host?.startsWith("consent.") != true) return link
         return query(uri)["continue"] ?: link
     }
@@ -99,6 +113,11 @@ object MapLinks {
 
     private fun query(uri: URI?) = uri?.rawQuery.orEmpty().split('&').filter { '=' in it }
         .associate { it.substringBefore('=') to decode(it.substringAfter('=')) }
+
+    /** Google leaves some characters in its links that Java does not accept. */
+    private fun uri(link: String) = runCatching {
+        URI(link.replace(Regex("""[^\x21-\x7E]|["<>\\^`{|}]""")) { URLEncoder.encode(it.value, "UTF-8") })
+    }.getOrNull()
 
     private fun decode(text: String) = runCatching { URLDecoder.decode(text, "UTF-8") }.getOrDefault(text)
 

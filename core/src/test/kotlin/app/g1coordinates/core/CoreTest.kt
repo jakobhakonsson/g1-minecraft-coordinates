@@ -220,4 +220,50 @@ class CoreTest {
         assertTrue(packets.size > 1 && packets.all { it.size <= 189 })
         assertEquals("é".repeat(200) + "\n", packets.flatMap { it.drop(9) }.toByteArray().decodeToString())
     }
+
+    // Real links, as Google answered on 2026-12-30.
+
+    @Test fun `the id of a place says roughly where it is`() {
+        for ((id, truth) in listOf(
+            "0x4652531c98c88a69:0xe671ef5e7dd8fd4e" to Point(55.6874652, 12.5767806), // Copenhagen
+            "0x3442aa2161bff4eb:0x9c6faff365e98178" to Point(25.0140156, 121.542539), // Taipei
+            "0x808e4174e0eafc51:0x13397e072d0f2a67" to Point(37.0003748, -122.0631966), // Santa Cruz
+        )) assertTrue(Grid(truth).offset(PlaceClues.near(id)!!).length < 100, "$id: ${PlaceClues.near(id)}")
+        for (bad in listOf("", "0x0:0x1", "0xffffffffffffffff:0x1", "12:34")) assertNull(PlaceClues.near(bad), bad)
+    }
+
+    @Test fun `a link from an iPhone and one from Android give name, address and rough place`() {
+        val iphone = MapLinks.readLink("https://maps.google.com?q=Casa+Viva+Tarragona,+Carrer+de+la+Uni%C3%B3,+34,+36,+43001+Tarragona&ftid=0x12a3fcd5457390ed:0x811dd55ed844569f&hl=en-RU&g_st=ic")
+        assertEquals("Casa Viva Tarragona", iphone.name)
+        assertNull(iphone.point)
+        assertTrue(Grid(Point(41.1189, 1.2445)).offset(iphone.near!!).length < 8000, "${iphone.near}")
+        val android = MapLinks.readLink("https://www.google.com/maps/place/Flowercraft,+550+Bayshore+Blvd,+San+Francisco,+CA+94124/data=!4m2!3m1!1s0x808f7e567410f1a1:0x2b5087ab64f95ad4!18m1!1e1?utm_source=mstt_1&entry=gps")
+        assertEquals("Flowercraft, 550 Bayshore Blvd, San Francisco, CA 94124", android.address)
+        assertTrue(Grid(Point(37.7415, -122.4070)).offset(android.near!!).length < 8000, "${android.near}")
+    }
+
+    @Test fun `a plus code gives the exact place`() {
+        // The example in Google's own documentation: 8FVC9G8F+6X is 47.365562, 8.524813.
+        val zurich = PlaceClues.plusCode("9G8F+6X Zurich", Point(47.4, 8.6))!!
+        assertTrue(Grid(zurich).offset(Point(47.365562, 8.524813)).length < 10, "$zurich")
+        // Also with the nearest square across a whole degree.
+        assertTrue(Grid(zurich).offset(PlaceClues.plusCode("9G8F+6X", Point(46.9, 8.1))!!).length < 1)
+        val link = MapLinks.readLink("https://www.google.com/maps/place/P3R8%2B725+Maystro+delivery,+Carte+chemin,+B%C3%A9ja%C3%AFa/data=!4m2!3m1!1s0x12f2cd00227a0193:0xfd9e9e587b480fd2?utm_source=mstt_1")
+        assertEquals("Maystro delivery", link.name)
+        assertTrue(Grid(Point(36.74, 5.06)).offset(link.point!!).length < 8000, "${link.point}")
+        assertNull(PlaceClues.plusCode("Café 12, Amsterdam", Point(52.0, 4.0)))
+    }
+
+    @Test fun `a route gives where it ends`() {
+        val one = MapLinks.readLink("https://www.google.com/maps/dir/38.6780319,27.298603/Lucky+Duck/data=!4m12!4m11!1m1!4e1!1m5!1m4!1s0x14b99d2ac383e403:0x7fc987ebbf458f9a!8m2!3d38.6162379!4d27.398239!2m1!11b1!3e0")
+        assertEquals("Lucky Duck" to Point(38.6162379, 27.398239), one.name to one.point)
+        val two = MapLinks.readLink("https://www.google.com/maps/dir/A/B/@37.8,-122.2,18z/data=!4m14!1m5!1m1!1s0x80857c2fafbe5a3b:0x1!2m2!1d-122.256305!2d37.867!1m5!1m1!1s0x80857c25fe7be631:0x2!2m2!1d-122.2596!2d37.8692")
+        assertEquals("B" to Point(37.8692, -122.2596), two.name to two.point)
+    }
+
+    @Test fun `characters that Google leaves in its links are no problem`() {
+        val found = MapLinks.readLink("https://www.google.com/maps/place/SPACE+UP+|+Coworking/data=!3d41.1!4d1.2")
+        assertEquals("SPACE UP | Coworking" to Point(41.1, 1.2), found.name to found.point)
+        assertTrue(MapLinks.isMapLink("https://www.google.com/maps/place/SPACE+UP+|+Café"))
+    }
 }

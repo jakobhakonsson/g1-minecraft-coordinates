@@ -93,7 +93,13 @@ class AppTest {
         File(folder, "$name.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 
-    private fun rows(activity: Activity) = activity.findViewById<RecyclerView>(R.id.list).let { list ->
+    private fun rows(activity: Activity): List<Pair<String, String>> {
+        // The list works out what changed on another thread.
+        repeat(10) { Thread.sleep(20); idle() }
+        return shownRows(activity)
+    }
+
+    private fun shownRows(activity: Activity) = activity.findViewById<RecyclerView>(R.id.list).let { list ->
         (0 until list.childCount).map { i ->
             list.getChildAt(i).let { it.findViewById<TextView>(R.id.name).text.toString() to it.findViewById<TextView>(R.id.numbers).text.toString() }
         }
@@ -147,11 +153,11 @@ class AppTest {
         list.getChildAt(2).performClick(); idle()
         assertEquals("Far", rows(activity)[1].first)
         assertEquals("x 120 y -80|x 900 y 0 Far", hud())
-        list.getChildAt(1).performClick(); idle()
+        list.getChildAt(1).performClick(); idle(); rows(activity)
         assertEquals("x 120 y -80", hud())
-        list.getChildAt(0).performClick(); idle()
+        list.getChildAt(0).performClick(); idle(); rows(activity)
         assertEquals("x 120 y -80|x 0 y 0 Start", hud())
-        list.getChildAt(0).performClick(); idle()
+        list.getChildAt(0).performClick(); idle(); rows(activity)
 
         list.getChildAt(1).performClick(); idle()
         activity.compass().turn = 32f
@@ -236,20 +242,39 @@ class AppTest {
         val steps = mapOf(
             "https://maps.app.goo.gl/x" to "https://consent.google.com/m?continue=https%3A%2F%2Fwww.google.com%2Fmaps%2Fplace%2FDam%2Fdata%3D!3d52.373!4d4.8926&gl=NL",
         )
-        val found = PlaceFinder({ error("not needed") }, steps::get).find(MapLinks.read("Dam\nhttps://maps.app.goo.gl/x"))
+        val found = PlaceFinder({ _, _ -> error("not needed") }, steps::get).find(MapLinks.read("Dam\nhttps://maps.app.goo.gl/x"))
         assertEquals(PlaceFinder.Result("Dam", Point(52.373, 4.8926)), found)
     }
 
     @Test fun `with only an address it is looked up and marked as a guess, and strange redirects are not followed`() {
         val asked = mutableListOf<String>()
         val steps = mapOf(
-            "https://maps.app.goo.gl/x" to "https://www.google.com/maps/place/Dam,+Amsterdam/data=!4m2!3m1!1s0x1:0x2",
+            "https://maps.app.goo.gl/x" to "https://www.google.com/maps/place/Dam,+Amsterdam/data=!4m2!3m1!1s0x47c609c3db87e4bb:0x2",
             "https://maps.app.goo.gl/evil" to "https://evil.example/!3d1.5!4d1.5",
         )
-        val finder = PlaceFinder({ asked += it; home }, steps::get)
+        val finder = PlaceFinder({ text, _ -> asked += text; home }, steps::get)
         assertEquals(PlaceFinder.Result("Dam", home, guessed = true), finder.find(MapLinks.read("https://maps.app.goo.gl/x")))
         assertEquals(listOf("Dam, Amsterdam"), asked)
         assertNull(finder.find(MapLinks.read("https://maps.app.goo.gl/evil")).point)
+    }
+
+    @Test fun `an address that leads to another town is not used`() {
+        val shared = MapLinks.read("https://www.google.com/maps/place/Caf%C3%A9,+Main+Street+1/data=!4m2!3m1!1s0x4652531c98c88a69:0x1")
+        val copenhagen = Point(55.687, 12.577)
+        fun find(answers: Map<String, Point>) = PlaceFinder({ text, _ -> answers[text] }) { null }.find(shared).point
+        assertNull(find(mapOf("Café, Main Street 1" to home)))
+        assertEquals(copenhagen, find(mapOf("Café, Main Street 1" to home, "Main Street 1" to copenhagen)))
+    }
+
+    /** Set LINKS to a file with one shared link on each line to try them for real. */
+    @Test fun `real links`() {
+        val file = System.getenv("LINKS")
+        org.junit.Assume.assumeTrue(file != null)
+        for (link in File(file!!).readLines()) {
+            val asked = mutableListOf<String>()
+            val result = runCatching { PlaceFinder({ text, _ -> asked += text; null }).find(MapLinks.read(link)) }
+            println("LINK $link ${result.getOrNull() ?: result.exceptionOrNull()} asked=$asked")
+        }
     }
 
     @Test fun `the settings open`() {
