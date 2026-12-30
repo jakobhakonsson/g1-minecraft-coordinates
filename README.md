@@ -1,6 +1,6 @@
 # G1 Coordinates
 
-This is an app for the Even Realities G1 glasses I vibe coded to find my way around without a map. The idea is inspired by the F3 menu in Minecraft. It uses a simplified coordinate system to show data with minimal UI.
+This is an app for the Even Realities G1 glasses I vibe coded to find my way around without a map with minimal UI. The idea is inspired by the F3 menu in Minecraft, showing a simplified coordinate system to show location data.
 
 Set your base as 0,0 and wander off. To find your way back, walk until both numbers are 0 again.
 
