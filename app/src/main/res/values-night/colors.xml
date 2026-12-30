@@ -1,0 +1,13 @@
+<resources>
+    <color name="primary">#6FDD8B</color>
+    <color name="on_primary">#00391A</color>
+    <color name="tonal">#2C4432</color>
+    <color name="on_tonal">#D3E8D5</color>
+    <color name="surface">#0C120D</color>
+    <color name="on_surface">#E0E6DE</color>
+    <color name="on_surface_variant">#AEBDAF</color>
+    <color name="card">#1A231B</color>
+    <color name="outline">#879589</color>
+    <color name="line">#3F4A41</color>
+    <color name="original">#8FA091</color>
+</resources>

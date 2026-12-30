@@ -1,0 +1,48 @@
+<resources>
+    <string name="app_name">G1 Coordinates</string>
+    <string name="connect_glasses">Connect glasses</string>
+    <string name="connecting_glasses">Connecting glasses</string>
+    <string name="glasses_connected">Glasses connected</string>
+    <string name="which_glasses">Which glasses to use (from the next connection)</string>
+    <string name="any_glasses">Whichever is nearby</string>
+    <string name="glasses_number">G1 number %1$s</string>
+    <!-- The green of the glasses. -->
+    <style name="AppTheme" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="colorPrimary">@color/primary</item>
+        <item name="colorOnPrimary">@color/on_primary</item>
+        <item name="colorPrimaryContainer">@color/tonal</item>
+        <item name="colorOnPrimaryContainer">@color/on_tonal</item>
+        <item name="colorSecondary">@color/primary</item>
+        <item name="colorOnSecondary">@color/on_primary</item>
+        <item name="colorSecondaryContainer">@color/tonal</item>
+        <item name="colorOnSecondaryContainer">@color/on_tonal</item>
+        <item name="android:colorBackground">@color/surface</item>
+        <item name="colorOnBackground">@color/on_surface</item>
+        <item name="colorSurface">@color/surface</item>
+        <item name="colorOnSurface">@color/on_surface</item>
+        <item name="colorOnSurfaceVariant">@color/on_surface_variant</item>
+        <item name="colorSurfaceContainerHighest">@color/card</item>
+        <item name="colorSurfaceContainerHigh">@color/card</item>
+        <item name="colorSurfaceContainer">@color/card</item>
+        <item name="colorOutlineVariant">@color/line</item>
+        <item name="colorOutline">@color/outline</item>
+    </style>
+    <style name="LineButton" parent="Widget.Material3.Button.OutlinedButton">
+        <item name="strokeColor">?attr/colorOutline</item>
+        <item name="strokeWidth">1dp</item>
+        <item name="android:minHeight">48dp</item>
+        <item name="android:paddingStart">12dp</item>
+        <item name="android:paddingEnd">12dp</item>
+        <item name="android:textColor">?attr/colorOnSurface</item>
+        <item name="iconTint">?attr/colorPrimary</item>
+    </style>
+    <style name="Section">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginTop">24dp</item>
+        <item name="android:layout_marginBottom">8dp</item>
+        <item name="android:accessibilityHeading">true</item>
+        <item name="android:textAppearance">?attr/textAppearanceTitleSmall</item>
+        <item name="android:textColor">?attr/colorPrimary</item>
+    </style>
+</resources>
