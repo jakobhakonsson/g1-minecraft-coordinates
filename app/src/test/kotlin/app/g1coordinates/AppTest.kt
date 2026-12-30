@@ -167,6 +167,7 @@ class AppTest {
         idle()
         activity.compass().setText("x 120", "y -80", "facing NE")
         shot(activity.window.decorView, "main")
+        assertCentred(activity)
     }
 
     @Test @Config(qualifiers = "w360dp-h640dp-night-xhdpi") fun `a small dark screen with a failure still fits`() {
@@ -176,7 +177,20 @@ class AppTest {
         Ui.update { it.copy(glasses = Link.FAILED, glassesHelp = "Could not reach your glasses. Take them out of the case and switch Bluetooth off and on.") }
         idle()
         shot(activity.window.decorView, "small")
-        assertTrue(activity.compass().height > 200)
+        assertCentred(activity)
+        val help = activity.findViewById<View>(R.id.details)
+        assertTrue(help.isShown && help.getGlobalVisibleRect(android.graphics.Rect()))
+        help.performClick(); idle()
+        dialog().press(AlertDialog.BUTTON_POSITIVE)
+        assertTrue(app.getSystemService(android.content.ClipboardManager::class.java).primaryClip!!.getItemAt(0).text.contains("location starts"))
+    }
+
+    private fun assertCentred(activity: Activity) {
+        val compass = activity.compass()
+        val at = IntArray(2).also(compass::getLocationInWindow)
+        val screen = activity.window.decorView
+        assertEquals(screen.width / 2f, at[0] + compass.width / 2f, 2f)
+        assertEquals(screen.height / 2f, at[1] + compass.height / 2f, 2f)
     }
 
     private fun hud() = hudText(Locator.state.value, Places.get(app).map).replace(Regex(" +"), " ").replace("\n", "|")

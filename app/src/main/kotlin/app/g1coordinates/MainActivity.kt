@@ -68,7 +68,9 @@ class MainActivity : AppCompatActivity() {
         val padding = view.root.paddingTop
         ViewCompat.setOnApplyWindowInsetsListener(view.root) { v, insets ->
             val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
-            v.updatePadding(top = padding + bars.top, bottom = padding + bars.bottom)
+            // The same on both ends, so that the middle stays the middle.
+            val end = padding + maxOf(bars.top, bars.bottom)
+            v.updatePadding(top = end, bottom = end)
             insets
         }
         compass = Compass(this) { degrees, trusted ->
@@ -94,12 +96,7 @@ class MainActivity : AppCompatActivity() {
             withPermissions(emptyList()) { onSetOrigin() }
         }
         view.addPlace.setOnClickListener { startActivity(Intent(this, AddPlaceActivity::class.java)) }
-        view.details.setOnClickListener { showLog(view.logScroll.visibility != View.VISIBLE) }
-        view.copyLog.setOnClickListener {
-            // Android shows its own note that something was copied.
-            getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("Connection log", view.logText.text))
-        }
-        showLog(false)
+        view.details.setOnClickListener { showLog() }
 
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
@@ -113,7 +110,6 @@ class MainActivity : AppCompatActivity() {
                 }
                 launch { Ui.state.collect { renderGlasses(it); renderPosition() } }
                 launch { Updates.state.collect { view.updateDot.visibility = if (it is Updates.State.Available) View.VISIBLE else View.GONE } }
-                launch { Report.count.collect { renderLog() } }
             }
         }
         if (savedInstanceState == null) {
@@ -303,20 +299,19 @@ class MainActivity : AppCompatActivity() {
         val failed = ui.glasses == Link.FAILED
         view.failure.visibility = if (failed) View.VISIBLE else View.GONE
         view.glassesHelp.text = ui.glassesHelp
-        if (!failed && view.logScroll.visibility == View.VISIBLE) showLog(false)
     }
 
-    private fun showLog(show: Boolean) {
-        view.logScroll.visibility = if (show) View.VISIBLE else View.GONE
-        view.copyLog.visibility = view.logScroll.visibility
-        view.details.text = if (show) "Hide log" else "Show log"
-        renderLog()
-    }
-
-    private fun renderLog() {
-        if (view.logScroll.visibility != View.VISIBLE) return
-        view.logText.text = Report.text(last = 150)
-        view.logScroll.post { view.logScroll.fullScroll(View.FOCUS_DOWN) }
+    private fun showLog() {
+        val log = Report.text(last = 150)
+        MaterialAlertDialogBuilder(this)
+            .setTitle("Connection log")
+            .setMessage(log)
+            .setPositiveButton("Copy") { _, _ ->
+                // Android shows its own note that something was copied.
+                getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("Connection log", log))
+            }
+            .setNegativeButton("Close", null)
+            .show()
     }
 
     private fun explainBattery() {

@@ -48,6 +48,12 @@ class CompassView(context: Context, attributes: AttributeSet?) : View(context, a
         invalidate()
     }
 
+    /** As wide as the screen allows, with room left above and below. */
+    override fun onMeasure(widthSpec: Int, heightSpec: Int) {
+        val width = MeasureSpec.getSize(widthSpec)
+        setMeasuredDimension(width, min(width, (resources.displayMetrics.heightPixels * 0.42f).toInt()))
+    }
+
     override fun onDraw(canvas: Canvas) {
         val cx = width / 2f
         val cy = height / 2f
