@@ -1,0 +1,13 @@
+{
+  "package_id": "app.g1coordinates.hub",
+  "edition": "202601",
+  "name": "Coordinates",
+  "version": "0.1.0",
+  "min_app_version": "2.2.10",
+  "min_sdk_version": "0.0.16",
+  "entrypoint": "index.html",
+  "permissions": [
+    { "name": "location", "desc": "Shows how many metres east and north you are from the point you set as 0,0. Your location stays on your phone." }
+  ],
+  "supported_languages": ["en"]
+}

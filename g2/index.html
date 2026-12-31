@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Coordinates</title>
+<style>
+:root { color-scheme: light dark; --ink: light-dark(#181d18, #e0e6de); --soft: light-dark(#4a5a4d, #aebdaf); --line: light-dark(#707d71, #879589); --faint: light-dark(#c2ccc2, #3f4a41); --paper: light-dark(#fafdf8, #0c120d); --green: light-dark(#146c35, #6fdd8b) }
+* { box-sizing: border-box }
+body { margin: 0 auto; max-width: 480px; padding: 12px 20px; font: 16px/1.4 system-ui, sans-serif; background: var(--paper); color: var(--ink) }
+button { font: inherit; color: inherit; background: none; border: 1px solid var(--line); border-radius: 24px; min-height: 48px; padding: 0 16px }
+button:disabled { opacity: .4 }
+.row { display: flex; gap: 12px } .row > button { flex: 1 }
+svg { display: block; width: 100%; max-height: 46vh; margin: 12px 0; fill: none; stroke-width: 1.2; stroke-linecap: round }
+.ring { stroke: var(--line) } .long { stroke: var(--ink) } .short { stroke: var(--faint) } .mark { stroke: var(--green); stroke-width: 1.8; stroke-linejoin: round }
+text { text-anchor: middle; dominant-baseline: central; fill: var(--ink); font-weight: 300; font-size: 19px }
+.N, #facing { fill: var(--green) } #x, #y { font-size: 38px } #facing { font-size: 14px }
+#dot circle { fill: var(--green); stroke: var(--paper); stroke-width: 6; paint-order: stroke }
+#status { text-align: center; color: var(--soft); font-size: 14px; min-height: 40px; margin: 0 }
+ul { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--faint) }
+li { display: flex } li button { border: 0; min-height: 56px; border-radius: 0 }
+.pick { flex: 1; min-width: 0; display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 0; text-align: left }
+.pick span::before { content: "\25CB"; color: var(--line); margin-right: 12px } .selected span::before { content: "\25CF"; color: var(--green) }
+small { color: var(--soft); white-space: pre; font-size: 14px } .remove { width: 48px; padding: 0; color: var(--soft); font-size: 22px }
+dialog { width: calc(100% - 40px); max-width: 440px; border: 1px solid var(--line); border-radius: 24px; background: var(--paper); color: var(--ink); padding: 20px }
+dialog::backdrop { background: #0008 } dialog > * { margin: 0 0 12px } h2 { font-size: 20px; font-weight: 400 }
+label { display: block; font-size: 14px; color: var(--soft) }
+input { display: block; width: 100%; font: 16px system-ui; min-height: 48px; margin-top: 4px; padding: 0 12px; border: 1px solid var(--line); border-radius: 8px; background: none; color: var(--ink) }
+#here { width: 100% } #found { font-size: 14px; color: var(--green); min-height: 20px }
+</style>
+</head>
+<body>
+<div class="row"><button id="set">Set 0,0 here</button><button id="open">Add a place</button></div>
+<svg id="compass" viewBox="-160 -168 320 328" role="img" aria-label="Compass">
+  <path class="mark" d="M-6-163L0-154L6-163Z"/>
+  <g id="dial"><circle class="ring" r="150"/><g id="dot"><circle cy="-150" r="6.5"/></g></g>
+  <text id="x" y="-22"></text><text id="y" y="20"></text><text id="facing" y="54"></text>
+</svg>
+<p id="status" role="status"></p>
+<ul id="list"></ul>
+<dialog id="add">
+  <h2>Add a place</h2>
+  <button id="here">Save where I am now</button>
+  <label>Name<input id="name" maxlength="40"></label>
+  <label>Coordinates<input id="where" placeholder="52.3702, 4.8952" autocomplete="off"></label>
+  <p id="found" role="status"></p>
+  <div class="row"><button id="cancel">Cancel</button><button id="save">Save place</button></div>
+</dialog>
+<dialog id="ask"><p id="question"></p><div class="row"><button id="no">Keep</button><button id="yes"></button></div></dialog>
+<script type="module" src="/src/main.ts"></script>
+</body>
+</html>
